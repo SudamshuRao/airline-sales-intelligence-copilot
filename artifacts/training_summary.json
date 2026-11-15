@@ -1,0 +1,83 @@
+{
+  "splits": {
+    "train": [
+      "2023Q1",
+      "2023Q2",
+      "2023Q3",
+      "2023Q4",
+      "2024Q1"
+    ],
+    "valid": [
+      "2024Q2",
+      "2024Q3"
+    ],
+    "test": [
+      "2024Q4",
+      "2025Q1"
+    ]
+  },
+  "results": {
+    "momentum_rule": {
+      "valid_roc_auc": 0.7673422160188045,
+      "valid_pr_auc": 0.5629681566679006,
+      "valid_brier": 0.20930128348997373,
+      "valid_precision_at_10pct": 0.6975308641975309,
+      "valid_base_rate": 0.23043746149106592,
+      "test_roc_auc": 0.7929026602849512,
+      "test_pr_auc": 0.5727787262026042,
+      "test_brier": 0.1983153323198607,
+      "test_precision_at_10pct": 0.7222222222222222,
+      "test_base_rate": 0.22176022176022175
+    },
+    "logistic_regression": {
+      "valid_roc_auc": 0.7993496401399194,
+      "valid_pr_auc": 0.5771434112630653,
+      "valid_brier": 0.13717536434591698,
+      "valid_precision_at_10pct": 0.6851851851851852,
+      "valid_base_rate": 0.23043746149106592,
+      "test_roc_auc": 0.815775267141585,
+      "test_pr_auc": 0.5811377626872586,
+      "test_brier": 0.13225827535426551,
+      "test_precision_at_10pct": 0.7083333333333334,
+      "test_base_rate": 0.22176022176022175
+    },
+    "lightgbm": {
+      "valid_roc_auc": 0.8092356237931521,
+      "valid_pr_auc": 0.590980392162527,
+      "valid_brier": 0.13425839042815618,
+      "valid_precision_at_10pct": 0.6975308641975309,
+      "valid_base_rate": 0.23043746149106592,
+      "test_roc_auc": 0.8118460596616206,
+      "test_pr_auc": 0.6049894655818777,
+      "test_brier": 0.12943660083998634,
+      "test_precision_at_10pct": 0.7222222222222222,
+      "test_base_rate": 0.22176022176022175
+    }
+  },
+  "winner": "lightgbm",
+  "model_version": 1,
+  "scored_quarter": "2025Q2",
+  "n_scored": 783,
+  "tier_thresholds": {
+    "high": 0.5688632717310212,
+    "medium": 0.30818485863696987
+  },
+  "top_features": {
+    "aa_share_yoy_chg": 0.7378,
+    "aa_share": 0.3606,
+    "aa_share_qoq_chg": 0.1962,
+    "aa_fare_premium_yoy_chg": 0.0886,
+    "log_market_pax": 0.0876,
+    "lcc_share_yoy_chg": 0.0634,
+    "top_comp_share_yoy_chg": 0.0533,
+    "aa_on_time_rate": 0.0464,
+    "market_pax_yoy_growth": 0.0415,
+    "quarter": 0.0396
+  },
+  "run_id": "57bf8364c3344e538bf5a07141dff03d",
+  "rows": {
+    "train": 3700,
+    "valid": 1623,
+    "test": 1443
+  }
+}

@@ -1,0 +1,130 @@
+# Semantic layer: the ONLY vocabulary the agent may use to ask for numbers.
+#
+# The LLM never writes SQL for these questions. It picks a dataset, metrics,
+# dimensions and filters from this file; `asic.agent.compiler` turns that spec
+# into SQL. A metric is defined once here, so "market share" means the same
+# thing in the dashboard, the model features and every agent answer.
+#
+# This mirrors Databricks Genie "trusted assets" / Unity Catalog metric views
+# and Power BI semantic models: governed definitions first, generation second.
+
+datasets:
+  sales:
+    table: gold.market_carrier_quarter
+    description: >
+      Estimated O&D passengers, revenue and fares by city-pair market, ticketing
+      carrier and quarter (US domestic, from DOT DB1B 10% ticket sample x10).
+      Markets are non-directional city markets (DFW+DAL = Dallas/Fort Worth).
+    metrics:
+      passengers:
+        sql: SUM(pax)
+        description: Estimated O&D passengers (one-way trips)
+        format: int
+      revenue:
+        sql: SUM(rev)
+        description: Estimated ticket revenue in USD (base fare incl. taxes as reported in DB1B)
+        format: usd
+      avg_fare:
+        sql: SUM(rev) / NULLIF(SUM(pax), 0)
+        description: Passenger-weighted average one-way market fare (USD)
+        format: usd
+      market_share:
+        sql: SUM(pax) / NULLIF(ANY_VALUE(total_pax), 0)
+        description: >
+          Share of passengers in the selected markets carried (ticketed) by the
+          filtered or grouped carrier(s). Requires a carrier filter or grouping by carrier.
+        format: pct
+        requires_carrier: true
+      revenue_share:
+        sql: SUM(rev) / NULLIF(ANY_VALUE(total_rev), 0)
+        description: Share of revenue in the selected markets. Requires a carrier filter or grouping by carrier.
+        format: pct
+        requires_carrier: true
+      yield_cents_per_mile:
+        sql: 100 * SUM(rev) / NULLIF(SUM(pax_miles), 0)
+        description: Revenue per passenger nonstop-mile, in US cents
+        format: num
+      markets:
+        sql: COUNT(DISTINCT market_id)
+        description: Number of distinct O&D markets
+        format: int
+    dimensions: [yq, year, quarter, carrier, carrier_type, market_name, market_code, is_aa_hub_market]
+
+  reliability:
+    table: gold.carrier_reliability_quarter
+    description: >
+      Operational reliability on nonstop flights by market, carrier and quarter
+      (BTS On-Time). Carrier = brand; wholly-owned regionals (Envoy, PSA) roll up to AA.
+    metrics:
+      flights:
+        sql: SUM(scheduled_flights)
+        description: Scheduled nonstop flights (both directions)
+        format: int
+      on_time_rate:
+        sql: SUM(on_time_rate * scheduled_flights) / NULLIF(SUM(scheduled_flights), 0)
+        description: Share of operated flights arriving within 15 minutes of schedule
+        format: pct
+      cancel_rate:
+        sql: SUM(cancel_rate * scheduled_flights) / NULLIF(SUM(scheduled_flights), 0)
+        description: Share of scheduled flights cancelled
+        format: pct
+      avg_arrival_delay_min:
+        sql: SUM(avg_arr_delay_min * scheduled_flights) / NULLIF(SUM(scheduled_flights), 0)
+        description: Average arrival delay in minutes (negative = early)
+        format: num
+    dimensions: [yq, year, quarter, carrier, market_name, market_code]
+
+  risk:
+    table: gold.share_risk_scores
+    description: >
+      Share-shift early-warning scores for AA's markets in the latest quarter:
+      probability that AA's share next quarter is >=2pp below the same quarter
+      last year, from the registered `share_shift_risk` champion model.
+    metrics:
+      risk_probability:
+        sql: AVG(risk_probability)
+        description: Model probability of a >=2pp YoY share drop next quarter
+        format: pct
+      aa_share:
+        sql: AVG(aa_share)
+        description: AA passenger share in the market (current quarter)
+        format: pct
+      aa_share_yoy_chg:
+        sql: AVG(aa_share_yoy_chg)
+        description: Change in AA share vs same quarter last year (share points, as a fraction)
+        format: pct
+      aa_passengers:
+        sql: SUM(aa_passengers)
+        description: AA estimated passengers in the market (current quarter)
+        format: int
+      markets:
+        sql: COUNT(DISTINCT market_id)
+        description: Number of markets
+        format: int
+    dimensions: [yq, market_name, market_code, risk_tier, top_competitor]
+
+# Filters that every dataset understands
+filters:
+  city: >
+    A city, metro code or airport (e.g. "Dallas", "DFW", "NYC", "LGA"). One city
+    filter = markets touching that city; two city filters = the market between them.
+  carrier: Two-letter carrier code(s), e.g. AA, DL, UA, WN, B6, NK, F9, AS
+  quarter: Quarter labels like 2024Q3; or use time.last_n_quarters
+  risk_tier: High / Medium / Low (risk dataset only)
+  carrier_type: Network / LCC/ULCC / Other (sales dataset only)
+  is_aa_hub_market: true / false (sales dataset only)
+
+carriers:
+  AA: American Airlines
+  DL: Delta Air Lines
+  UA: United Airlines
+  WN: Southwest Airlines
+  AS: Alaska Airlines
+  B6: JetBlue Airways
+  NK: Spirit Airlines
+  F9: Frontier Airlines
+  G4: Allegiant Air
+  HA: Hawaiian Airlines
+  SY: Sun Country Airlines
+  MX: Breeze Airways
+  XP: Avelo Airlines

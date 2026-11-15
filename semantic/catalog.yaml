@@ -1,0 +1,69 @@
+# Governance catalog: owner, description, classification and column docs for each table.
+# Stamped into Delta table metadata on write and rendered into docs/data_dictionary.md.
+# Classification: all data is public, aggregated US DOT data - no PII. The audit log
+# contains user questions, so it is classified internal.
+
+owner: sales-ai-innovation
+tables:
+  bronze.db1b_market:
+    description: Raw DOT DB1B Market records (10% sample of domestic itineraries), one row per market coupon set. Landed as-is with audit columns.
+    classification: public
+    source: https://transtats.bts.gov/PREZIP/ (Origin_and_Destination_Survey_DB1BMarket_*)
+    refresh: quarterly (BTS publishes ~3 months after quarter end)
+  bronze.ontime:
+    description: Raw BTS Reporting Carrier On-Time Performance, one row per scheduled flight.
+    classification: public
+    source: https://transtats.bts.gov/PREZIP/ (On_Time_Reporting_Carrier_On_Time_Performance_*)
+    refresh: monthly
+  silver.db1b_market_clean:
+    description: DB1B market records after DOT fare cleaning (no bulk fares, $25-$3,500, known ticketing carrier) keyed to non-directional city-market pairs.
+    classification: public
+    columns:
+      market_id: Non-directional city-market pair key 'lowID-highID'
+      carrier: Ticketing carrier (who sold the ticket)
+      op_carrier: Operating carrier ('99' = multiple)
+      is_nonstop: Market flown on a single coupon
+      passengers: Sampled passengers (multiply by 10 for an estimate)
+      fare: Market fare per passenger, USD
+  silver.ontime_flights:
+    description: Flight-level on-time records with regional subsidiaries rolled up to their brand carrier.
+    classification: public
+  silver.dim_city_market:
+    description: City-market dimension (city name, metro code, member airports ordered by traffic).
+    classification: public
+  silver.dim_airport:
+    description: Airport -> city-market lookup used to resolve airport codes in questions.
+    classification: public
+  gold.market_carrier_quarter:
+    description: Estimated passengers, revenue, fares, yield and share by O&D market x ticketing carrier x quarter. Grain unique on (market_id, yq, carrier).
+    classification: public
+    columns:
+      est_passengers: DB1B sampled passengers x 10
+      est_revenue: Sum of fare x passengers x 10 (USD)
+      pax_share: Carrier share of market passengers in the quarter
+      yield_cents_per_mile: Revenue per passenger nonstop-mile, cents
+      is_aa_hub_market: Either endpoint city contains an AA hub airport
+  gold.market_quarter:
+    description: Market structure per O&D market x quarter - size, concentration (HHI), leader, LCC share, AA share/rank/fare, top competitor.
+    classification: public
+  gold.carrier_reliability_quarter:
+    description: Nonstop on-time and cancellation rates by market x brand carrier x quarter; months_covered flags partial quarters.
+    classification: public
+  gold.share_shift_features:
+    description: Model feature table, one row per AA market-quarter with >=1,000 AA pax; label share_drop = AA share next quarter >=2pp below same quarter last year.
+    classification: public
+  gold.share_risk_scores:
+    description: Champion model scores for the latest quarter with risk tier and top SHAP drivers.
+    classification: public
+  governance.lineage:
+    description: One row per table write - inputs, row count, Delta version, git SHA.
+    classification: internal
+  governance.dq_results:
+    description: History of data-quality check outcomes.
+    classification: internal
+  governance.model_monitoring:
+    description: PSI drift per feature and backtested performance per quarter.
+    classification: internal
+  governance.agent_audit_log:
+    description: Every copilot question with plan, SQL, rows, latency, model and groundedness flags.
+    classification: internal (contains user questions)

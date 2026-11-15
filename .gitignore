@@ -1,0 +1,10 @@
+data/raw/
+data/lakehouse/
+mlruns.db
+mlruns/
+mlartifacts/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+.DS_Store
